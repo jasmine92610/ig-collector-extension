@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IG 貼文與媒體收集器</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">IG</div>
+        <div>
+          <h1 class="brand-title">IG 貼文與媒體收集器</h1>
+          <p class="brand-sub">首頁・個人檔案・探索・珍藏・圖片影片連結</p>
+        </div>
+      </div>
+    </header>
+
+    <div id="toastBanner" class="toast hidden" role="status"></div>
+
+    <!-- 頁面偵測與抓取控制卡 -->
+    <section class="card">
+      <div class="status-row">
+        <div class="status-left">
+          <span id="statusDot" class="dot"></span>
+          <div>
+            <div id="pageTitle" class="card-title">偵測 Instagram 頁面中…</div>
+            <div id="pageSubtitle" class="muted-xs"></div>
+          </div>
+        </div>
+        <button id="btnActionShortcut" class="btn btn-sm btn-soft hidden">前往 IG</button>
+      </div>
+
+      <!-- 非 IG 頁面時的快捷入口 -->
+      <div id="quickNav" class="quick-nav hidden">
+        <div class="muted-xs mb-6">點擊快速開啟任一 Instagram 頁面即可開始抓取：</div>
+        <div class="chip-row">
+          <button class="chip" data-open-url="https://www.instagram.com/">首頁動態</button>
+          <button class="chip" data-open-url="https://www.instagram.com/explore/">探索頁面</button>
+          <button class="chip" data-open-url="https://www.instagram.com/reels/">Reels</button>
+        </div>
+      </div>
+
+      <!-- IG 頁面抓取控制 -->
+      <div id="captureControls" class="capture-controls hidden">
+        <div class="options-row">
+          <label class="inline-select">
+            <span>抓取上限</span>
+            <select id="selectMaxItems">
+              <option value="50">50 篇</option>
+              <option value="150" selected>150 篇</option>
+              <option value="300">300 篇</option>
+              <option value="0">不限</option>
+            </select>
+          </label>
+          <button id="btnCaptureNow" class="btn btn-sm btn-soft" title="不捲動，立即抓取目前畫面上看到的貼文與影片／圖片連結">
+            擷取目前畫面
+          </button>
+        </div>
+
+        <div id="rowIdle" class="btn-row">
+          <button id="btnStart" class="btn btn-primary btn-block">開始自動捲動抓取</button>
+        </div>
+        <div id="rowRunning" class="btn-row hidden">
+          <button id="btnPause" class="btn btn-secondary flex-1">暫停</button>
+          <button id="btnStop" class="btn btn-danger flex-1">停止抓取</button>
+        </div>
+        <div id="rowPaused" class="btn-row hidden">
+          <button id="btnResume" class="btn btn-primary flex-1">繼續抓取</button>
+          <button id="btnFinish" class="btn btn-secondary flex-1">完成</button>
+        </div>
+
+        <div id="liveNote" class="live-note hidden"></div>
+      </div>
+    </section>
+
+    <!-- 已收集清單與匯出區 -->
+    <section class="card">
+      <div class="section-head">
+        <div class="staged-title-wrap">
+          <span class="section-title">已收集資料</span>
+          <span id="totalBadge" class="pill-count">0 篇</span>
+        </div>
+        <button id="btnTogglePreview" class="text-btn hidden">預覽清單</button>
+      </div>
+
+      <div id="statsRow" class="stats-row hidden">
+        <span class="stat-chip" id="statImages">圖片 0</span>
+        <span class="stat-chip" id="statVideos">影片 0</span>
+        <select id="selectMediaFilter" class="filter-select" title="篩選匯出與預覽類型">
+          <option value="all">全部類型</option>
+          <option value="video">僅影片 / Reels</option>
+          <option value="image">僅單圖</option>
+          <option value="carousel">僅多圖 / 輪播</option>
+        </select>
+      </div>
+
+      <div id="previewList" class="preview-list hidden"></div>
+
+      <div id="emptyHint" class="empty-hint">
+        支援抓取 <strong>首頁、個人檔案、探索、珍藏、單篇貼文</strong>，並自動擷取貼文內的圖片與影片連結。
+      </div>
+
+      <div class="export-group">
+        <div class="btn-row">
+          <button id="btnExportXlsx" class="btn btn-primary flex-1" disabled>下載 XLSX</button>
+          <button id="btnExportCsv" class="btn btn-secondary flex-1" disabled>下載 CSV</button>
+        </div>
+        <div class="btn-row">
+          <button id="btnExportJson" class="btn btn-secondary flex-1" disabled>下載 JSON</button>
+          <button id="btnClearAll" class="btn btn-ghost" disabled>清空</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="xlsx-writer.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
