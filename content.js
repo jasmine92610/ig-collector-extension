@@ -144,7 +144,48 @@
     scheduleNextTick();
   }
 
-  function captureCurrentOnly() {
+  let isEnriching = false;
+  let enrichProgress = '';
+
+  async function enrichMissingDetails() {
+    if (isEnriching || typeof E.enrichItemFromPermalink !== 'function') return;
+    const targets = [...collectedMap.values()].filter(it =>
+      !it.content || (it.mediaType === 'video' && (!it.videoUrls || !it.videoUrls.length))
+    );
+    if (!targets.length) return;
+
+    isEnriching = true;
+    const total = targets.length;
+    let done = 0;
+
+    try {
+      const CONCURRENCY = 2;
+      for (let i = 0; i < targets.length; i += CONCURRENCY) {
+        if (status === 'idle') break;
+        const batch = targets.slice(i, i + CONCURRENCY);
+        await Promise.all(batch.map(async (item) => {
+          const updated = await E.enrichItemFromPermalink(item);
+          if (updated && updated.canonicalUrl) {
+            collectedMap.set(updated.canonicalUrl, updated);
+          }
+          done++;
+        }));
+        enrichProgress = `正在補齊內文與影片連結 (${done}/${total})…`;
+        syncToBackground();
+        renderHud();
+        if (i + CONCURRENCY < targets.length) {
+          await new Promise(r => setTimeout(r, 250));
+        }
+      }
+    } finally {
+      isEnriching = false;
+      enrichProgress = '';
+      syncToBackground();
+      renderHud();
+    }
+  }
+
+  async function captureCurrentOnly() {
     maxItems = 0;
     const prevStatus = status;
     scanVisibleNow(true);
@@ -154,6 +195,7 @@
     }
     syncToBackground();
     renderHud();
+    await enrichMissingDetails();
   }
 
   function pauseCapture() {
@@ -173,13 +215,14 @@
     scheduleNextTick();
   }
 
-  function finishCapture(reason = '已停止抓取') {
+  async function finishCapture(reason = '已停止抓取') {
     status = 'done';
     stopReason = reason;
     clearTimeout(scrollTimer);
     scanVisibleNow(true);
     syncToBackground();
     renderHud();
+    await enrichMissingDetails();
   }
 
   function getStats(items) {
@@ -343,7 +386,7 @@
       stopBtn.onclick = () => finishCapture('已完成抓取');
       actions.append(resumeBtn, stopBtn);
     } else if (status === 'done') {
-      sub.textContent = `${snap.stopReason || '抓取完成'}，請點右上角擴充圖示匯出`;
+      sub.textContent = enrichProgress || `${snap.stopReason || '抓取完成'}，請點右上角擴充圖示匯出`;
       actions.innerHTML = '';
       const closeBtn = document.createElement('button');
       closeBtn.className = 'close';

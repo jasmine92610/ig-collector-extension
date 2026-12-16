@@ -301,21 +301,19 @@
     $('btnExportCsv').addEventListener('click', () => {
       const items = getFilteredItems();
       if (!items.length) return;
-      const headers = ['貼文連結', '類型', '作者帳號', '內文', '圖片連結', '影片連結', '所有媒體連結', '封面圖連結', '標籤', '按讚數', '留言數', '發布時間', '來源頁面'];
+      const headers = ['作者帳號', '內文', '貼文連結', '圖片連結', '影片連結', '封面圖連結', '發布時間', '類型', '按讚數', '留言數', '所有媒體連結'];
       const rows = items.map((it) => [
-        it.url || '',
-        it.mediaType || '',
         it.author ? `@${it.author}` : '',
         it.content || '',
+        it.url || '',
         (it.imageUrls || []).join(' | '),
         (it.videoUrls || []).join(' | '),
-        (it.mediaUrls || []).join(' | '),
         it.coverUrl || '',
-        (it.tags || []).join(', '),
+        formatIso(it.postDate),
+        it.mediaType === 'video' ? '影片/Reels' : (it.mediaType === 'carousel' ? '多圖/輪播' : '圖片'),
         it.likes || 0,
         it.comments || 0,
-        formatIso(it.postDate),
-        it.sourcePage || ''
+        (it.mediaUrls || []).join(' | ')
       ]);
       const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(escapeCsvCell).join(',')).join('\r\n');
       const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');

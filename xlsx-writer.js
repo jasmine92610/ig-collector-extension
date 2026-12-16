@@ -77,7 +77,7 @@
           return `<c r="${ref}" s="2"><v>${val}</v></c>`;
         }
         const text = String(val ?? '');
-        const wrap = (cIdx === 3 || cIdx === 4 || cIdx === 5 || cIdx === 6) ? '3' : '2';
+        const wrap = (cIdx === 1 || cIdx === 3 || cIdx === 4 || cIdx === 10) ? '3' : '2';
         return `<c r="${ref}" t="inlineStr" s="${wrap}"><is><t xml:space="preserve">${escapeXml(text)}</t></is></c>`;
       }).join('');
       xmlRows.push(`<row r="${rowNum}">${cells}</row>`);
@@ -177,36 +177,32 @@
 
   function createIgXlsxBytes(items) {
     const headers = [
-      '貼文連結',
-      '類型',
       '作者帳號',
       '內文',
+      '貼文連結',
       '圖片連結',
       '影片連結',
-      '所有媒體連結',
       '封面圖連結',
-      '標籤',
+      '發布時間',
+      '類型',
       '按讚數',
       '留言數',
-      '發布時間',
-      '來源頁面'
+      '所有媒體連結'
     ];
-    const colWidths = [36, 12, 18, 46, 48, 48, 52, 42, 22, 10, 10, 18, 22];
+    const colWidths = [18, 48, 36, 48, 48, 42, 18, 12, 10, 10, 52];
 
     const rows = (items || []).map((item) => [
-      item.url || '',
-      mediaTypeLabel(item.mediaType),
       item.author ? `@${item.author}` : '',
       item.content || '',
+      item.url || '',
       (item.imageUrls || []).join('\n'),
       (item.videoUrls || []).join('\n'),
-      (item.mediaUrls || []).join('\n'),
       item.coverUrl || '',
-      (item.tags || []).join(', '),
+      formatDateTime(item.postDate),
+      mediaTypeLabel(item.mediaType),
       Number(item.likes || 0),
       Number(item.comments || 0),
-      formatDateTime(item.postDate),
-      item.sourcePage || ''
+      (item.mediaUrls || []).join('\n')
     ]);
 
     const sheetXml = buildSheetXml(headers, rows, colWidths);

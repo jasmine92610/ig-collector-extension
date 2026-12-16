@@ -325,8 +325,9 @@
       '';
 
     const caption =
-      node.caption?.text ||
+      (typeof node.caption === 'string' ? node.caption : node.caption?.text) ||
       node.edge_media_to_caption?.edges?.[0]?.node?.text ||
+      node.accessibility_caption ||
       '';
 
     const userObj = node.user || node.owner || {};
@@ -373,6 +374,91 @@
       sourcePage: pageLabel,
       _source: 'network'
     });
+  }
+
+  function decodeJsonStringLiteral(raw) {
+    try {
+      return JSON.parse(`"${raw}"`);
+    } catch {
+      return raw.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\//g, '/');
+    }
+  }
+
+  function decodeHtmlEntities(str) {
+    return String(str || '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)));
+  }
+
+  // 當個人檔案 Reels 格狀 API 回傳 caption: null 時，從同源貼文頁面補齊內文與影片連結
+  async function enrichItemFromPermalink(item) {
+    if (!item || !item.url) return item;
+    try {
+      const res = await fetch(item.url, { credentials: 'include' });
+      if (!res.ok) return item;
+      const html = await res.text();
+
+      let caption = '';
+      const capMatch = html.match(/"caption"\s*:\s*\{\s*"text"\s*:\s*"((?:\\.|[^"\\])*)"/);
+      if (capMatch && capMatch[1]) {
+        caption = decodeJsonStringLiteral(capMatch[1]).trim();
+      }
+
+      if (!caption) {
+        const metaMatch =
+          html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']*)["']/i) ||
+          html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i);
+        if (metaMatch && metaMatch[1]) {
+          let desc = decodeHtmlEntities(metaMatch[1]).trim();
+          // 移除 IG meta description 前綴，例如 "123 likes, 4 comments - user on Date: \"實際內文\""
+          const colonQuote = desc.match(/:\s*[「"']([\s\S]*?)[」"']\.?$/);
+          if (colonQuote && colonQuote[1]) {
+            desc = colonQuote[1].trim();
+          }
+          caption = desc;
+        }
+      }
+
+      const extraVideos = [];
+      const vidUrlMatches = html.matchAll(/"video_url"\s*:\s*"((?:\\.|[^"\\])+)"/g);
+      for (const m of vidUrlMatches) {
+        const u = decodeJsonStringLiteral(m[1]);
+        if (/^https?:\/\//i.test(u)) extraVideos.push(u);
+      }
+      const vidVerMatches = html.matchAll(/"video_versions"\s*:\s*\[\s*\{[^}]*"url"\s*:\s*"((?:\\.|[^"\\])+)"/g);
+      for (const m of vidVerMatches) {
+        const u = decodeJsonStringLiteral(m[1]);
+        if (/^https?:\/\//i.test(u)) extraVideos.push(u);
+      }
+
+      const extraImages = [];
+      if (!item.coverUrl) {
+        const ogImg = html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']*)["']/i);
+        if (ogImg && ogImg[1]) extraImages.push(decodeHtmlEntities(ogImg[1]));
+      }
+
+      if (!caption && !extraVideos.length && !extraImages.length) return item;
+
+      return mergeIgItems(item, normalizeIgItem({
+        code: item.code,
+        url: item.url,
+        isReel: item.mediaType === 'video',
+        mediaType: item.mediaType,
+        author: item.author,
+        content: caption || item.content,
+        imageUrls: extraImages,
+        videoUrls: extraVideos,
+        sourcePage: item.sourcePage,
+        _source: 'network'
+      }));
+    } catch {
+      return item;
+    }
   }
 
   function walkNetworkNode(node, results, visited, pageLabel, depth = 0) {
@@ -567,6 +653,7 @@
     normalizeIgItem,
     mergeIgItems,
     parseNetworkPayload,
-    extractFromDom
+    extractFromDom,
+    enrichItemFromPermalink
   };
 })(typeof self !== 'undefined' ? self : window);

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "IG 貼文與媒體收集器",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "專屬於 Instagram 的資料收集擴充功能：支援首頁、個人檔案、探索、珍藏與單篇貼文抓取，並一併擷取貼文內的圖片與影片連結匯出為 XLSX / CSV / JSON。",
   "icons": {
     "16": "icons/icon16.png",
